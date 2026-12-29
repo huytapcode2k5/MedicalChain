@@ -65,6 +65,14 @@ describe('MedicalRecordRegistry', () => {
       expect(await c.hasAccess(patient.address, doctor.address)).to.equal(false);
       await err(c, c.connect(patient).revokeAccess(doctor.address), 'GrantNotFound');
     });
+    it('getGrant trả đúng thời hạn, thu hồi thì về rỗng', async () => {
+      const { c, doctor, patient } = await loadFixture(deploy);
+      const exp = (await time.latest()) + HOUR;
+      await c.connect(patient).grantAccess(doctor.address, exp);
+      expect(await c.getGrant(patient.address, doctor.address)).to.deep.equal([true, BigInt(exp)]);
+      await c.connect(patient).revokeAccess(doctor.address);
+      expect(await c.getGrant(patient.address, doctor.address)).to.deep.equal([false, 0n]);
+    });
     it('người khác không thu hồi hộ được', async () => {
       const { c, doctor, patient, stranger } = await loadFixture(granted);
       await err(c, c.connect(stranger).revokeAccess(doctor.address), 'GrantNotFound');

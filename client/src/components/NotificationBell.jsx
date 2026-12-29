@@ -27,7 +27,10 @@ export default function NotificationBell() {
         .then((r) => setItems(r.data))
         .catch(console.error)
     );
-    socket.on('notification:new', (n) => setItems((list) => [n, ...list]));
+    socket.on('notification:new', (n) => {
+      setItems((list) => [n, ...list]);
+      window.dispatchEvent(new Event('app:notification'));
+    });
     return () => socket.disconnect();
   }, []);
 

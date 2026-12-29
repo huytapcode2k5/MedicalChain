@@ -1341,3 +1341,18 @@ tbody tr:hover {
     padding: 24px;
   }
 }
+
+/* Quyền truy cập, QR (người A) */
+.muted { color: var(--text-muted); font-size: 13px; margin: 8px 0 0; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 10px; }
+.inline-form .input,
+.inline-form .select { flex: 1 1 200px; width: auto; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.row-actions .select { width: auto; }
+.request-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.request-row:last-child { border-bottom: 0; }
+.request-reason { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.qr-card { max-width: 420px; margin: 0 auto; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.qr-card img { max-width: 100%; height: auto; }
+.qr-scanner { display: grid; gap: 12px; margin-top: 16px; }
+.qr-scanner #qr-reader { max-width: 360px; }

@@ -102,3 +102,16 @@ export const IconClose = (p) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </svg>
 );
+
+export const IconKey = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l8-8M16 7l3 3" />
+  </svg>
+);
+
+export const IconQr = (p) => (
+  <svg {...base} {...p}>
+    <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2" />
+  </svg>
+);

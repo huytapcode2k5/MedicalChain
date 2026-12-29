@@ -6,8 +6,10 @@ import {
   BrandMark,
   IconChart,
   IconClose,
+  IconKey,
   IconLogout,
   IconMenu,
+  IconQr,
   IconUser,
   IconUsers,
 } from './components/Icons';
@@ -15,6 +17,9 @@ import { Login, Register, Forgot, Reset } from './pages/Auth';
 import Profile from './pages/Profile';
 import Users from './pages/admin/Users';
 import Stats from './pages/admin/Stats';
+import Access from './pages/patient/Access';
+import MyQr from './pages/patient/MyQr';
+import Patients from './pages/doctor/Patients';
 
 const ROLE_LABELS = {
   admin: 'Quản trị viên',
@@ -22,10 +27,18 @@ const ROLE_LABELS = {
   patient: 'Bệnh nhân',
 };
 
+const ROLE_LINKS = {
+  patient: [['/access', 'Quyền truy cập', IconKey], ['/my-qr', 'Mã QR của tôi', IconQr]],
+  doctor: [['/patients', 'Bệnh nhân', IconUsers]],
+};
+
 const PAGE_TITLES = {
   '/': 'Hồ sơ cá nhân',
   '/admin/users': 'Quản lý người dùng',
   '/admin/stats': 'Thống kê hệ thống',
+  '/access': 'Quyền truy cập',
+  '/my-qr': 'Mã QR của tôi',
+  '/patients': 'Bệnh nhân',
 };
 
 function initials(name = '') {
@@ -89,6 +102,25 @@ function AppShell({ user, logout, children }) {
             <span>Hồ sơ cá nhân</span>
           </NavLink>
         </nav>
+
+        {user.status === 'active' && ROLE_LINKS[user.role] && (
+          <>
+            <div className="sidebar-section-label">Hồ sơ y tế</div>
+            <nav className="sidebar-nav">
+              {ROLE_LINKS[user.role].map(([to, label, Icon]) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={close}
+                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                >
+                  <Icon />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </nav>
+          </>
+        )}
 
         {user.role === 'admin' && (
           <>
@@ -204,6 +236,9 @@ export default function App() {
             </Protected>
           }
         />
+        <Route path="/access" element={<Protected role="patient"><Access /></Protected>} />
+        <Route path="/my-qr" element={<Protected role="patient"><MyQr /></Protected>} />
+        <Route path="/patients" element={<Protected role="doctor"><Patients /></Protected>} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </AppShell>

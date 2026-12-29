@@ -6,6 +6,6 @@ export async function api(path, method = 'GET', body) {
     body: body && JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({ message: 'Không kết nối được máy chủ' }));
-  if (!res.ok) throw new Error(json.message);
+  if (!res.ok) throw Object.assign(new Error(json.message), { status: res.status });
   return json;
 }

@@ -126,6 +126,12 @@ contract MedicalRecordRegistry {
         return isDoctor[doctor] && g.active && (g.expiresAt == 0 || g.expiresAt > block.timestamp);
     }
 
+    /// @notice Chi tiết quyền đang lưu, để server đối chiếu và hiển thị thời hạn.
+    function getGrant(address patient, address doctor) external view returns (bool active, uint64 expiresAt) {
+        Grant storage g = _grants[patient][doctor];
+        return (g.active, g.expiresAt);
+    }
+
     function hasEmergency(address patient, address doctor) external view returns (bool) {
         return isDoctor[doctor] && _emergencyUntil[patient][doctor] > block.timestamp;
     }
