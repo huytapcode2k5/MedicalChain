@@ -44,7 +44,9 @@ export default function Profile() {
     setIsError(false);
     try {
       if (!window.ethereum) throw new Error('Chưa cài đặt MetaMask trên trình duyệt');
-      const signer = await new BrowserProvider(window.ethereum).getSigner();
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (!accounts?.length) throw new Error('Chưa chọn tài khoản trong MetaMask');
+      const signer = await new BrowserProvider(window.ethereum).getSigner(accounts[0]);
       const { data } = await api('/wallet/nonce', 'POST');
       const signature = await signer.signMessage(data.message);
       await api('/wallet/verify', 'POST', {
@@ -54,8 +56,19 @@ export default function Profile() {
       await refresh();
       setMsg('Đã liên kết ví thành công');
     } catch (e) {
+      const inner = e?.info?.error || e?.error || e;
+      let text;
+      if (e?.code === 'ACTION_REJECTED' || inner?.code === 4001) {
+        text = 'Bạn đã từ chối yêu cầu trong MetaMask';
+      } else if (inner?.code === 4100) {
+        text = 'Tài khoản MetaMask hiện tại chưa được cấp quyền cho localhost:5173. Hãy mở MetaMask → bấm biểu tượng kết nối (hoặc All permissions) → chọn bật tài khoản này rồi thử lại';
+      } else if (inner?.code === -32002) {
+        text = 'MetaMask đang có một yêu cầu chờ xử lý. Hãy bấm biểu tượng MetaMask trên thanh công cụ trình duyệt để mở và xác nhận hoặc hủy trước';
+      } else {
+        text = inner?.message || e?.shortMessage || e?.message || 'Không thể liên kết ví';
+      }
       setIsError(true);
-      setMsg(e.shortMessage || e.message);
+      setMsg(text);
     } finally {
       setLinking(false);
     }

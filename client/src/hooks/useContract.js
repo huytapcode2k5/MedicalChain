@@ -16,8 +16,11 @@ const ERRORS = {
 };
 
 function explain(e) {
-  if (e.code === 'ACTION_REJECTED' || e.code === 4001) return 'Bạn đã từ chối ký giao dịch';
-  return ERRORS[e.revert?.name] || e.shortMessage || e.message;
+  const inner = e?.info?.error || e?.error || e;
+  if (e.code === 'ACTION_REJECTED' || inner?.code === 4001) return 'Bạn đã từ chối ký giao dịch';
+  if (inner?.code === 4100) return 'Tài khoản MetaMask hiện tại chưa được cấp quyền cho localhost:5173. Hãy mở MetaMask và bật kết nối cho tài khoản này';
+  if (inner?.code === -32002) return 'MetaMask đang có yêu cầu chờ xử lý. Hãy mở MetaMask để xác nhận hoặc hủy trước';
+  return ERRORS[e.revert?.name] || inner?.message || e.shortMessage || e.message;
 }
 
 async function ensureChain(ethereum) {
@@ -38,10 +41,12 @@ export async function getContract(wallet) {
   if (!import.meta.env.VITE_CONTRACT_ADDRESS) throw new Error('Chưa cấu hình VITE_CONTRACT_ADDRESS');
   if (!wallet) throw new Error('Bạn chưa liên kết ví, hãy vào Hồ sơ cá nhân');
   await ensureChain(window.ethereum);
-  const signer = await new BrowserProvider(window.ethereum).getSigner();
-  if ((await signer.getAddress()).toLowerCase() !== wallet.toLowerCase()) {
-    throw new Error(`Hãy chuyển MetaMask sang ví ${wallet.slice(0, 6)}…${wallet.slice(-4)}`);
+  const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+  const match = accounts?.find((a) => a.toLowerCase() === wallet.toLowerCase());
+  if (!match) {
+    throw new Error(`Hãy chuyển MetaMask (hoặc bật kết nối cho) ví ${wallet.slice(0, 6)}…${wallet.slice(-4)}`);
   }
+  const signer = await new BrowserProvider(window.ethereum).getSigner(match);
   return new Contract(import.meta.env.VITE_CONTRACT_ADDRESS, abi, signer);
 }
 
@@ -80,7 +85,29 @@ export function useTx() {
     try {
       const contract = await getContract(user.wallet);
       await contract[fn].staticCall(...args); // chạy thử để báo lỗi rõ ràng trước khi ký
-      const sent = await contract[fn](...args);
+      let overrides = {};
+      if (CHAIN_ID === 31337) {
+        const [est, fee] = await Promise.all([
+          contract[fn].estimateGas(...args),
+          contract.runner.provider.getFeeData(),
+        ]);
+        const minPriority = 1000000000n; // 1 Gwei
+        const minMaxFee = 5000000000n; // 5 Gwei
+        const maxPriorityFeePerGas =
+          fee.maxPriorityFeePerGas && fee.maxPriorityFeePerGas > minPriority
+            ? fee.maxPriorityFeePerGas
+            : minPriority;
+        const maxFeePerGas =
+          fee.maxFeePerGas && fee.maxFeePerGas > minMaxFee
+            ? fee.maxFeePerGas
+            : minMaxFee;
+        overrides = {
+          gasLimit: (est * 12n) / 10n,
+          maxFeePerGas,
+          maxPriorityFeePerGas,
+        };
+      }
+      const sent = await contract[fn](...args, overrides);
       hash = sent.hash;
       setTx({ step: 'mine', hash });
       await sent.wait();

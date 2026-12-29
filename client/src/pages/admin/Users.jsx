@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BrowserProvider, Contract } from 'ethers';
 import { IconSearch, IconUsers } from '../../components/Icons';
+import TxStatus from '../../components/TxStatus';
+import { useTx } from '../../hooks/useContract';
 import { api } from '../../api/client';
 
 const ROLE_LABELS = {
@@ -35,19 +36,6 @@ function shortAddr(addr) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
-async function setDoctorOnChain(wallet, active) {
-  if (import.meta.env.VITE_SKIP_CHAIN === 'true') return null;
-  const signer = await new BrowserProvider(window.ethereum).getSigner();
-  const contract = new Contract(
-    import.meta.env.VITE_CONTRACT_ADDRESS,
-    ['function setDoctor(address doctor, bool active)'],
-    signer
-  );
-  const tx = await contract.setDoctor(wallet, active);
-  await tx.wait();
-  return tx.hash;
-}
-
 export default function Users() {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
@@ -55,6 +43,7 @@ export default function Users() {
   const [msg, setMsg] = useState('');
   const [isError, setIsError] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const { tx, busy: txBusy, run } = useTx();
 
   const load = () =>
     api('/admin/users')
@@ -86,18 +75,24 @@ export default function Users() {
   const change = async (u, status) => {
     setBusyId(u.id);
     setIsError(false);
-    setMsg('Đang cập nhật trạng thái...');
+    setMsg('');
     try {
       if (status === 'active' && u.role === 'doctor' && !u.wallet) {
         throw new Error('Bác sĩ chưa liên kết ví MetaMask');
       }
-      const txHash =
-        u.role === 'doctor' && u.wallet
-          ? await setDoctorOnChain(u.wallet, status === 'active')
-          : null;
-      await api(`/admin/users/${u.id}`, 'PATCH', { status, txHash });
-      setMsg(`Đã cập nhật trạng thái cho ${u.fullName}`);
-      await load();
+      if (import.meta.env.VITE_SKIP_CHAIN !== 'true' && u.role === 'doctor' && u.wallet) {
+        const ok = await run('setDoctor', [u.wallet, status === 'active'], {
+          path: `/admin/users/${u.id}`,
+          method: 'PATCH',
+          body: { status },
+        });
+        if (ok) await load();
+      } else {
+        setMsg('Đang cập nhật trạng thái...');
+        await api(`/admin/users/${u.id}`, 'PATCH', { status, txHash: null });
+        setMsg(`Đã cập nhật trạng thái cho ${u.fullName}`);
+        await load();
+      }
     } catch (e) {
       setIsError(true);
       setMsg(e.shortMessage || e.message);
@@ -146,15 +141,17 @@ export default function Users() {
           </div>
         </div>
 
-        {msg && (
-          <div
-            className={`alert ${isError ? 'alert-error' : 'alert-success'}`}
-            style={{ marginBottom: 16 }}
-            role="status"
-          >
-            {msg}
-          </div>
-        )}
+        <div style={{ marginBottom: msg || tx.step ? 16 : 0, display: 'grid', gap: 8 }}>
+          <TxStatus tx={tx} />
+          {msg && (
+            <div
+              className={`alert ${isError ? 'alert-error' : 'alert-success'}`}
+              role="status"
+            >
+              {msg}
+            </div>
+          )}
+        </div>
 
         <div className="table-wrap">
           <table>
@@ -181,7 +178,7 @@ export default function Users() {
                 filtered.map((u) => {
                   const st = STATUS_META[u.status] || STATUS_META.active;
                   const short = shortAddr(u.wallet);
-                  const disabled = busyId === u.id;
+                  const disabled = busyId === u.id || txBusy;
                   return (
                     <tr key={u.id}>
                       <td>

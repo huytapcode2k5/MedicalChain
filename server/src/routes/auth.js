@@ -21,12 +21,16 @@ router.post('/register', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
-  const [u] = await query('SELECT UserId,PasswordHash,Status FROM Users WHERE Email=@email',
+  const [u] = await query(`SELECT UserId id, FullName fullName, Email email, PasswordHash, Role role, Status status,
+    Phone phone, CONVERT(char(10), DateOfBirth, 23) dateOfBirth, WalletAddress wallet
+    FROM Users WHERE Email=@email`,
     { email: String(req.body.email || '').toLowerCase() });
   if (!u || !(await bcrypt.compare(String(req.body.password || ''), u.PasswordHash)))
     throw fail(401, 'Sai email hoặc mật khẩu');
-  if (u.Status === 'locked') throw fail(403, 'Tài khoản đã bị khóa');
-  ok(res, { token: jwt.sign({ id: u.UserId }, process.env.JWT_SECRET, { expiresIn: '1d' }) });
+  if (u.status === 'locked') throw fail(403, 'Tài khoản đã bị khóa');
+  const { PasswordHash, ...user } = u;
+  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES || '1d' });
+  ok(res, { token, user });
 });
 
 router.get('/me', requireAuth, (req, res) => ok(res, req.user));

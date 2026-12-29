@@ -52,9 +52,14 @@ export default function NotificationBell() {
 
   const unread = items.filter((n) => !n.isRead).length;
 
-  const read = async (id) => {
-    await api(`/notifications/${id}/read`, 'PATCH');
-    setItems((list) => list.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+  const read = async (id, isRead) => {
+    if (isRead) return;
+    try {
+      await api(`/notifications/${id}/read`, 'PATCH');
+      setItems((list) => list.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   return (
@@ -86,7 +91,7 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   key={n.id}
-                  onClick={() => read(n.id)}
+                  onClick={() => read(n.id, n.isRead)}
                   className={`notif-item${n.isRead ? '' : ' unread'}`}
                 >
                   <span className={`notif-dot${n.isRead ? ' read' : ''}`} />
