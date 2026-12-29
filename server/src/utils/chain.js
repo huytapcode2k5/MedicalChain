@@ -30,6 +30,15 @@ const getGrant = async (patient, doctor) => {
   const [active, expiresAt] = await call(({ contract }) => contract.getGrant(patient, doctor));
   return { active, expiresAt: Number(expiresAt) };
 };
+const getRecord = async (recordId) => {
+  const record = await call(({ contract }) => contract.getRecord(recordId));
+  return {
+    patient: record.patient,
+    doctor: record.doctor,
+    fileHash: record.fileHash,
+    previousId: Number(record.previousId),
+  };
+};
 
 /**
  * Kiểm tra giao dịch: thành công, đúng contract, đúng người gửi, có đúng sự kiện.
@@ -54,4 +63,4 @@ async function verifyEvent(txHash, eventName, from, expected) {
   throw fail(400, 'Nội dung giao dịch không khớp');
 }
 
-module.exports = { registry, hasAccess, hasEmergency, getGrant, verifyEvent };
+module.exports = { registry, hasAccess, hasEmergency, getGrant, getRecord, verifyEvent };

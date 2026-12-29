@@ -94,6 +94,7 @@ export default function Patients() {
             <div><h2 className="card-title">{patient.fullName}</h2><p className="card-desc">{patient.email}</p></div>
             <Badge meta={accessMeta(patient)} />
           </div>
+          {patient.allowed && <Link className="btn btn-primary" to={`/patients/${patient.id}/records`}>Mở hồ sơ y tế</Link>}
           {!patient.wallet && <div className="alert alert-info">Bệnh nhân chưa liên kết ví nên chưa cấp quyền được.</div>}
           {(!patient.allowed || patient.emergency) && patient.wallet && (
             <div className="two-col">

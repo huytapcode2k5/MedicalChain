@@ -20,6 +20,8 @@ import Stats from './pages/admin/Stats';
 import Access from './pages/patient/Access';
 import MyQr from './pages/patient/MyQr';
 import Patients from './pages/doctor/Patients';
+import Records from './pages/Records';
+import Logs from './pages/Logs';
 
 const ROLE_LABELS = {
   admin: 'Quản trị viên',
@@ -28,8 +30,13 @@ const ROLE_LABELS = {
 };
 
 const ROLE_LINKS = {
-  patient: [['/access', 'Quyền truy cập', IconKey], ['/my-qr', 'Mã QR của tôi', IconQr]],
-  doctor: [['/patients', 'Bệnh nhân', IconUsers]],
+  patient: [
+    ['/records', 'Hồ sơ y tế', IconKey],
+    ['/access', 'Quyền truy cập', IconKey],
+    ['/my-qr', 'Mã QR của tôi', IconQr],
+    ['/logs', 'Lịch sử truy cập', IconChart],
+  ],
+  doctor: [['/patients', 'Bệnh nhân', IconUsers], ['/logs', 'Lịch sử truy cập', IconChart]],
 };
 
 const PAGE_TITLES = {
@@ -39,6 +46,8 @@ const PAGE_TITLES = {
   '/access': 'Quyền truy cập',
   '/my-qr': 'Mã QR của tôi',
   '/patients': 'Bệnh nhân',
+  '/records': 'Hồ sơ y tế',
+  '/logs': 'Lịch sử truy cập',
 };
 
 function initials(name = '') {
@@ -59,7 +68,7 @@ function Protected({ role, children }) {
 function AppShell({ user, logout, children }) {
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
-  const title = PAGE_TITLES[pathname] || 'MedicalChain';
+  const title = PAGE_TITLES[pathname] || (pathname.endsWith('/records') ? 'Hồ sơ bệnh nhân' : 'MedicalChain');
 
   const close = () => setNavOpen(false);
 
@@ -239,6 +248,9 @@ export default function App() {
         <Route path="/access" element={<Protected role="patient"><Access /></Protected>} />
         <Route path="/my-qr" element={<Protected role="patient"><MyQr /></Protected>} />
         <Route path="/patients" element={<Protected role="doctor"><Patients /></Protected>} />
+        <Route path="/records" element={<Protected role="patient"><Records /></Protected>} />
+        <Route path="/patients/:patientId/records" element={<Protected role="doctor"><Records /></Protected>} />
+        <Route path="/logs" element={<Protected><Logs /></Protected>} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </AppShell>

@@ -6,5 +6,6 @@ router.use(require('./users'));
 router.use('/access', require('./access'));
 router.use('/emergency', require('./emergency'));
 router.use(require('./patients'));
-// C: thêm route của mình ở đây
+router.use(require('./records'));
+router.use(require('./logs'));
 module.exports = router;

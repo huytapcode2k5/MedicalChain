@@ -1356,3 +1356,27 @@ tbody tr:hover {
 .qr-card img { max-width: 100%; height: auto; }
 .qr-scanner { display: grid; gap: 12px; margin-top: 16px; }
 .qr-scanner #qr-reader { max-width: 360px; }
+
+/* Hồ sơ y tế và nhật ký */
+.record-form { max-width: 720px; gap: 16px; }
+.record-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.record-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 20px; }
+.record-list { display: grid; }
+.record-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
+.record-main { min-width: 0; }
+.record-main h3 { margin-top: 5px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.record-main p { margin: 4px 0; color: var(--text-muted); font-size: 13px; }
+.record-main code { color: var(--text-secondary); overflow-wrap: anywhere; }
+.record-type { color: var(--accent); font-size: 12px; font-weight: 600; }
+.record-detail { display: grid; gap: 16px; }
+.record-metadata { display: grid; gap: 12px; margin: 0; }
+.record-metadata > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; }
+.record-metadata dt { color: var(--text-muted); }
+.record-metadata dd { margin: 0; overflow-wrap: anywhere; }
+.logs-table { min-width: 760px; }
+
+@media (max-width: 768px) {
+  .record-form-grid, .record-filters { grid-template-columns: 1fr; }
+  .record-item { align-items: flex-start; flex-direction: column; }
+  .record-metadata > div { grid-template-columns: 1fr; gap: 2px; }
+}
