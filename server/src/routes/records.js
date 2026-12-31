@@ -99,7 +99,7 @@ async function verifiedPlaintext(record, patient) {
     plaintext = decryptFile(await encryptedFileFor(record), record);
     actualHash = crypto.createHash('sha256').update(plaintext).digest('hex');
   } catch (error) {
-    if (error.code === 'ERR_OSSL_BAD_DECRYPT') {
+    if (error.code === 'DECRYPT_FAILED') {
       decryptError = true;
     } else if (error.code === 'ENOENT') {
       fileMissing = true;

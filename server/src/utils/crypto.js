@@ -36,14 +36,20 @@ function encryptFile(buffer) {
   };
 }
 
-function decryptFile(encrypted, metadata) {
-  const keyCipher = crypto.createDecipheriv('aes-256-gcm', masterKey(), metadata.keyIv);
-  keyCipher.setAuthTag(metadata.keyAuthTag);
-  const fileKey = Buffer.concat([keyCipher.update(metadata.encryptedKey), keyCipher.final()]);
+function decrypt(data, key, iv, authTag) {
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(authTag);
+    return Buffer.concat([decipher.update(data), decipher.final()]);
+  } catch (cause) {
+    // Node không gắn mã lỗi khi GCM phát hiện dữ liệu bị sửa, nên tự gắn để nơi gọi nhận ra.
+    throw Object.assign(new Error('Không giải mã được tệp', { cause }), { code: 'DECRYPT_FAILED' });
+  }
+}
 
-  const fileCipher = crypto.createDecipheriv('aes-256-gcm', fileKey, metadata.fileIv);
-  fileCipher.setAuthTag(metadata.fileAuthTag);
-  return Buffer.concat([fileCipher.update(encrypted), fileCipher.final()]);
+function decryptFile(encrypted, metadata) {
+  const fileKey = decrypt(metadata.encryptedKey, masterKey(), metadata.keyIv, metadata.keyAuthTag);
+  return decrypt(encrypted, fileKey, metadata.fileIv, metadata.fileAuthTag);
 }
 
 module.exports = { encryptFile, decryptFile };

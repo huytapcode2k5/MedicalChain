@@ -24,7 +24,7 @@ test('AES-256-GCM rejects a modified encrypted file', () => {
     const encrypted = encryptFile(Buffer.from('original'));
     const modified = Buffer.from(encrypted.ciphertext);
     modified[0] ^= 0xff;
-    assert.throws(() => decryptFile(modified, encrypted));
+    assert.throws(() => decryptFile(modified, encrypted), { code: 'DECRYPT_FAILED' });
   } finally {
     if (previousKey === undefined) delete process.env.MASTER_KEY;
     else process.env.MASTER_KEY = previousKey;
