@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import TxStatus from '../../components/TxStatus';
+import { IconShield } from '../../components/Icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { resendPending, useTx } from '../../hooks/useContract';
 import { useLive } from '../../hooks/useLive';
@@ -33,6 +34,8 @@ export default function Access() {
   const [duration, setDuration] = useState('604800');
   const [requestDuration, setRequestDuration] = useState({});
   const [error, setError] = useState('');
+  const [verifyingId, setVerifyingId] = useState(null);
+  const [verifyMap, setVerifyMap] = useState({});
 
   const load = async () => {
     try {
@@ -65,6 +68,17 @@ export default function Access() {
   const revoke = async (g) => {
     await run('revokeAccess', [g.doctorWallet], { path: '/access/revoke', body: { doctorId: g.doctorId } });
     load();
+  };
+  const verifyEmergency = async (id) => {
+    setVerifyingId(id);
+    try {
+      const res = await api(`/emergency/${id}/verify`);
+      setVerifyMap((m) => ({ ...m, [id]: { ok: res.data.valid, message: res.message, ...res.data } }));
+    } catch (e) {
+      setVerifyMap((m) => ({ ...m, [id]: { ok: false, message: e.message } }));
+    } finally {
+      setVerifyingId(null);
+    }
   };
 
   return (
@@ -140,17 +154,48 @@ export default function Access() {
 
       <section className="card">
         <div className="card-header"><div><h2 className="card-title">Truy cập khẩn cấp</h2>
-          <p className="card-desc">Những lần bác sĩ mở hồ sơ của bạn mà không cần duyệt</p></div></div>
-        {data.emergencies.length === 0 ? <p className="muted">Chưa có lần nào.</p> : data.emergencies.map((e) => (
-          <div className="request-row" key={e.id}>
-            <div>
-              <div className="cell-user-name">{e.doctorName}</div>
-              <div className="cell-user-email">{formatTime(e.createdAt)} đến {formatTime(e.expiresAt)}</div>
-              <p className="request-reason">{e.reason}</p>
-            </div>
-            <code title={e.txHash}>{shortHash(e.txHash)}</code>
+          <p className="card-desc">Những lần bác sĩ mở hồ sơ của bạn mà không cần duyệt — có thể đối chiếu mã băm lý do trực tiếp trên blockchain</p></div></div>
+        {data.emergencies.length === 0 ? <p className="muted">Chưa có lần nào.</p> : (
+          <div className="emergency-audit-list">
+            {data.emergencies.map((e) => {
+              const result = verifyMap[e.id];
+              return (
+                <div className="emergency-item" key={e.id}>
+                  <div className="request-row" style={{ padding: 0, border: 0 }}>
+                    <div>
+                      <div className="cell-user-name">{e.doctorName}</div>
+                      <div className="cell-user-email">
+                        {formatTime(e.createdAt)} đến {formatTime(e.expiresAt)} ·{' '}
+                        <code title={e.txHash}>{shortHash(e.txHash)}</code>
+                      </div>
+                      <p className="request-reason">{e.reason}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={verifyingId === e.id}
+                      onClick={() => verifyEmergency(e.id)}
+                    >
+                      <IconShield width={15} height={15} />
+                      <span>{verifyingId === e.id ? 'Đang đối chiếu...' : 'Xác minh lý do'}</span>
+                    </button>
+                  </div>
+                  {result && (
+                    <div className={`alert ${result.ok ? 'alert-success' : 'alert-error'}`} style={{ marginTop: 12 }}>
+                      <div>{result.message}</div>
+                      {result.computedHash && (
+                        <div className="hash-compare-inline">
+                          <span>DB (<code>keccak256</code>): <code>{result.computedHash}</code></span>
+                          <span>On-chain (Block #{result.blockNumber}): <code>{result.chainHash}</code></span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        ))}
+        )}
       </section>
     </div>
   );

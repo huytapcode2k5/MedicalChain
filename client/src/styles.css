@@ -1380,3 +1380,216 @@ tbody tr:hover {
   .record-item { align-items: flex-start; flex-direction: column; }
   .record-metadata > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* =========================================================
+   Mini Blockchain Explorer, Version Tree, 3-way Verify, Preview
+   ========================================================= */
+.inline-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.inline-copy-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.explorer-table { min-width: 760px; }
+
+.ev-detail {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.muted-inline {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.emergency-audit-list {
+  display: grid;
+  gap: 12px;
+}
+
+.emergency-item {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.hash-compare-inline {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.version-group {
+  border-top: 1px solid var(--border);
+}
+
+.version-group .record-item {
+  border-top: 0;
+}
+
+.record-head-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.version-tree {
+  margin: 0 0 16px 12px;
+  padding-left: 16px;
+  border-left: 2px solid var(--accent-border);
+  display: grid;
+  gap: 10px;
+}
+
+.version-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  flex-wrap: wrap;
+}
+
+.version-node-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.version-node-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.verify-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.verify-panel-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.verify-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.verify-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.verify-source {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.verify-hash {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.verify-hash code {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.preview-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  margin: 0 auto;
+  padding: 16px;
+  object-fit: contain;
+}
+
+.preview-pdf {
+  display: block;
+  width: 100%;
+  height: 560px;
+  border: 0;
+  background: #ffffff;
+}
+
+.preview-text {
+  margin: 0;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 440px;
+  overflow-y: auto;
+  color: var(--text);
+}
+
+@media (max-width: 768px) {
+  .verify-row {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .preview-pdf {
+    height: 400px;
+  }
+}

@@ -27,13 +27,31 @@ function validDate(value) {
     parsed.toISOString().slice(0, 10) === value;
 }
 
+const MIME_BY_EXT = {
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function mimeForFile(name) {
+  const ext = path.extname(String(name || '')).toLowerCase();
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
+}
+
 async function findRecord(id) {
-  const [record] = await query(`SELECT RecordId id, PatientId patientId, DoctorId doctorId,
-      RecordType recordType, Title title, VisitDate visitDate, VersionNo versionNo,
-      PreviousRecordId previousRecordId, FilePath filePath, FileName fileName, FileHash fileHash,
-      EncryptedKey encryptedKey, KeyIv keyIv, KeyAuthTag keyAuthTag, FileIv fileIv,
-      FileAuthTag fileAuthTag, TxHash txHash, TxStatus txStatus, CreatedAt createdAt
-    FROM MedicalRecords WHERE RecordId=@id`, { id });
+  const [record] = await query(`SELECT r.RecordId id, r.PatientId patientId, r.DoctorId doctorId,
+      d.FullName doctorName, d.Email doctorEmail,
+      r.RecordType recordType, r.Title title, r.VisitDate visitDate, r.VersionNo versionNo,
+      r.PreviousRecordId previousRecordId, r.FilePath filePath, r.FileName fileName, r.FileHash fileHash,
+      r.EncryptedKey encryptedKey, r.KeyIv keyIv, r.KeyAuthTag keyAuthTag, r.FileIv fileIv,
+      r.FileAuthTag fileAuthTag, r.TxHash txHash, r.TxStatus txStatus, r.CreatedAt createdAt
+    FROM MedicalRecords r
+    JOIN Users d ON d.UserId = r.DoctorId
+    WHERE r.RecordId=@id`, { id });
   if (!record) throw fail(404, 'Không tìm thấy hồ sơ');
   return record;
 }
@@ -66,25 +84,48 @@ async function encryptedFileFor(record) {
 }
 
 async function verifiedPlaintext(record, patient) {
+  const dbHash = record.fileHash.toLowerCase();
   const onChain = await chain.getRecord(record.id);
-  const expectedHash = record.fileHash.toLowerCase();
   const chainHash = String(onChain.fileHash).toLowerCase().replace(/^0x/, '');
-  if (String(onChain.patient).toLowerCase() !== patient.wallet.toLowerCase() || chainHash !== expectedHash) {
-    return { valid: false, expectedHash, actualHash: null, plaintext: null };
-  }
+  const patientMatchesChain = !!patient?.wallet &&
+    String(onChain.patient).toLowerCase() === patient.wallet.toLowerCase();
+  const chainMatchesDb = patientMatchesChain && chainHash === dbHash;
 
-  let plaintext;
+  let plaintext = null;
+  let actualHash = null;
+  let decryptError = false;
+  let fileMissing = false;
   try {
     plaintext = decryptFile(await encryptedFileFor(record), record);
+    actualHash = crypto.createHash('sha256').update(plaintext).digest('hex');
   } catch (error) {
     if (error.code === 'ERR_OSSL_BAD_DECRYPT') {
-      return { valid: false, expectedHash, actualHash: null, plaintext: null };
+      decryptError = true;
+    } else if (error.code === 'ENOENT') {
+      fileMissing = true;
+    } else {
+      throw error;
     }
-    if (error.code === 'ENOENT') throw fail(409, 'Không tìm thấy tệp đã mã hóa trên máy chủ');
-    throw error;
   }
-  const actualHash = crypto.createHash('sha256').update(plaintext).digest('hex');
-  return { valid: actualHash === expectedHash, expectedHash, actualHash, plaintext };
+
+  const fileMatchesDb = !!actualHash && actualHash === dbHash;
+  const fileMatchesChain = !!actualHash && actualHash === chainHash;
+  const valid = chainMatchesDb && fileMatchesDb && fileMatchesChain;
+
+  return {
+    valid,
+    expectedHash: dbHash,
+    dbHash,
+    chainHash,
+    actualHash,
+    patientMatchesChain,
+    chainMatchesDb,
+    fileMatchesDb,
+    fileMatchesChain,
+    decryptError,
+    fileMissing,
+    plaintext: valid ? plaintext : null,
+  };
 }
 
 router.get('/records', async (req, res) => {
@@ -93,16 +134,19 @@ router.get('/records', async (req, res) => {
     : Number(req.query.patientId);
   if (!Number.isInteger(patientId) || patientId <= 0) throw fail(400, 'Thiếu mã bệnh nhân');
   const access = await checkAccess(req.user, patientId);
-  const rows = await query(`SELECT RecordId id, PatientId patientId, DoctorId doctorId,
-      RecordType recordType, Title title, VisitDate visitDate, VersionNo versionNo,
-      PreviousRecordId previousRecordId, FileName fileName, FileHash fileHash,
-      TxHash txHash, TxStatus txStatus, CreatedAt createdAt
-    FROM MedicalRecords WHERE PatientId=@patientId
-      AND (TxStatus='confirmed' OR (@role='doctor' AND DoctorId=@userId))
-      AND (@fromDate IS NULL OR VisitDate >= @fromDate)
-      AND (@toDate IS NULL OR VisitDate <= @toDate)
-      AND (@recordType IS NULL OR RecordType=@recordType)
-    ORDER BY VisitDate DESC, RecordId DESC`,
+  const rows = await query(`SELECT r.RecordId id, r.PatientId patientId, r.DoctorId doctorId,
+      d.FullName doctorName, d.Email doctorEmail,
+      r.RecordType recordType, r.Title title, r.VisitDate visitDate, r.VersionNo versionNo,
+      r.PreviousRecordId previousRecordId, r.FileName fileName, r.FileHash fileHash,
+      r.TxHash txHash, r.TxStatus txStatus, r.CreatedAt createdAt
+    FROM MedicalRecords r
+    JOIN Users d ON d.UserId = r.DoctorId
+    WHERE r.PatientId=@patientId
+      AND (r.TxStatus='confirmed' OR (@role='doctor' AND r.DoctorId=@userId))
+      AND (@fromDate IS NULL OR r.VisitDate >= @fromDate)
+      AND (@toDate IS NULL OR r.VisitDate <= @toDate)
+      AND (@recordType IS NULL OR r.RecordType=@recordType)
+    ORDER BY r.VisitDate DESC, r.RecordId DESC`,
   {
     patientId,
     role: req.user.role,
@@ -206,9 +250,12 @@ router.get('/records/:id/file', async (req, res) => {
   await authorize(req.user, record, 'download');
   const [patient] = await query('SELECT WalletAddress wallet FROM Users WHERE UserId=@id', { id: record.patientId });
   const verified = await verifiedPlaintext(record, patient);
+  if (verified.fileMissing) throw fail(409, 'Không tìm thấy tệp đã mã hóa trên máy chủ');
   if (!verified.valid) throw fail(409, 'Tệp không toàn vẹn; không thể tải xuống');
-  res.type('application/octet-stream');
-  res.attachment(safeFileName(record.fileName));
+  const inline = req.query.inline === '1';
+  const safeName = safeFileName(record.fileName);
+  res.setHeader('Content-Type', inline ? mimeForFile(safeName) : 'application/octet-stream');
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${safeName.replace(/"/g, '_')}"`);
   res.send(verified.plaintext);
 });
 
@@ -216,9 +263,23 @@ router.get('/records/:id/verify', async (req, res) => {
   const record = await findRecord(Number(req.params.id) || 0);
   await authorize(req.user, record, 'verify');
   const [patient] = await query('SELECT WalletAddress wallet FROM Users WHERE UserId=@id', { id: record.patientId });
-  const verified = await verifiedPlaintext(record, patient);
-  ok(res, { valid: verified.valid, expectedHash: verified.expectedHash, actualHash: verified.actualHash },
-    verified.valid ? 'Tệp toàn vẹn, mã băm khớp blockchain' : 'Tệp đã bị chỉnh sửa hoặc mã băm không khớp');
+  const v = await verifiedPlaintext(record, patient);
+  ok(res, {
+    valid: v.valid,
+    expectedHash: v.expectedHash,
+    dbHash: v.dbHash,
+    chainHash: v.chainHash,
+    actualHash: v.actualHash,
+    patientMatchesChain: v.patientMatchesChain,
+    chainMatchesDb: v.chainMatchesDb,
+    fileMatchesDb: v.fileMatchesDb,
+    fileMatchesChain: v.fileMatchesChain,
+    decryptError: v.decryptError,
+    fileMissing: v.fileMissing,
+    txHash: record.txHash,
+  }, v.valid
+    ? 'Tệp toàn vẹn: cả 3 nguồn (SQL Server, Blockchain, Tệp giải mã) đều khớp'
+    : 'Phát hiện sai lệch! Ít nhất một nguồn không khớp mã băm');
 });
 
 module.exports = router;

@@ -39,4 +39,32 @@ router.get('/stats', async (req, res) => {
     (SELECT COUNT(*) FROM AccessLogs WHERE IsAllowed=0) denied`);
   ok(res, s);
 });
+
+router.get('/chain-events', async (req, res) => {
+  if (process.env.SKIP_CHAIN === 'true') {
+    return ok(res, {
+      skipped: true,
+      contractAddress: process.env.CONTRACT_ADDRESS || '',
+      adminAddress: '',
+      chainId: Number(process.env.CHAIN_ID) || 31337,
+      blockNumber: 0,
+      events: [],
+    });
+  }
+  const [data, users] = await Promise.all([
+    chain.getChainEvents(),
+    query('SELECT UserId id, FullName fullName, Email email, Role role, WalletAddress wallet FROM Users WHERE WalletAddress IS NOT NULL'),
+  ]);
+  const byWallet = {};
+  for (const u of users) {
+    byWallet[u.wallet.toLowerCase()] = { id: u.id, fullName: u.fullName, email: u.email, role: u.role };
+  }
+  const events = data.events.map((ev) => ({
+    ...ev,
+    fromUser: ev.from ? byWallet[ev.from.toLowerCase()] || null : null,
+    doctorUser: ev.args.doctor ? byWallet[ev.args.doctor.toLowerCase()] || null : null,
+    patientUser: ev.args.patient ? byWallet[ev.args.patient.toLowerCase()] || null : null,
+  }));
+  ok(res, { ...data, events });
+});
 module.exports = router;

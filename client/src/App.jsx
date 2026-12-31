@@ -4,8 +4,10 @@ import { useAuth } from './contexts/AuthContext';
 import NotificationBell from './components/NotificationBell';
 import {
   BrandMark,
+  IconBlocks,
   IconChart,
   IconClose,
+  IconFileText,
   IconKey,
   IconLogout,
   IconMenu,
@@ -17,6 +19,7 @@ import { Login, Register, Forgot, Reset } from './pages/Auth';
 import Profile from './pages/Profile';
 import Users from './pages/admin/Users';
 import Stats from './pages/admin/Stats';
+import Explorer from './pages/admin/Explorer';
 import Access from './pages/patient/Access';
 import MyQr from './pages/patient/MyQr';
 import Patients from './pages/doctor/Patients';
@@ -31,7 +34,7 @@ const ROLE_LABELS = {
 
 const ROLE_LINKS = {
   patient: [
-    ['/records', 'Hồ sơ y tế', IconKey],
+    ['/records', 'Hồ sơ y tế', IconFileText],
     ['/access', 'Quyền truy cập', IconKey],
     ['/my-qr', 'Mã QR của tôi', IconQr],
     ['/logs', 'Lịch sử truy cập', IconChart],
@@ -43,6 +46,7 @@ const PAGE_TITLES = {
   '/': 'Hồ sơ cá nhân',
   '/admin/users': 'Quản lý người dùng',
   '/admin/stats': 'Thống kê hệ thống',
+  '/admin/explorer': 'Giao dịch Blockchain',
   '/access': 'Quyền truy cập',
   '/my-qr': 'Mã QR của tôi',
   '/patients': 'Bệnh nhân',
@@ -151,6 +155,14 @@ function AppShell({ user, logout, children }) {
                 <IconChart />
                 <span>Thống kê</span>
               </NavLink>
+              <NavLink
+                to="/admin/explorer"
+                onClick={close}
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              >
+                <IconBlocks />
+                <span>Blockchain</span>
+              </NavLink>
             </nav>
           </>
         )}
@@ -242,6 +254,14 @@ export default function App() {
           element={
             <Protected role="admin">
               <Stats />
+            </Protected>
+          }
+        />
+        <Route
+          path="/admin/explorer"
+          element={
+            <Protected role="admin">
+              <Explorer />
             </Protected>
           }
         />
